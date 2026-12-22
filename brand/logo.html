@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- The logo, 1200 × 720. scripts/artwork.mjs takes its picture on a transparent background. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Gloock; src: url(../node_modules/@fontsource/gloock/files/gloock-latin-400-normal.woff2); }
+  @font-face { font-family: Newsreader; src: url(../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2); font-weight: 200 800; }
+  body { margin: 0; width: 1200px; height: 720px; position: relative; overflow: hidden; color: #111; }
+  svg { position: absolute; inset: 0; }
+  text { font-family: Gloock; fill: #111; }
+  /* A line of paper round the letters, so that they still read over a black house. */
+  .edge { stroke: #f4f4f4; stroke-width: 22px; stroke-linejoin: round; }
+</style>
+<svg viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <g id="words">
+      <text x="600" y="282" text-anchor="middle" font-size="340" letter-spacing="-6">Paper</text>
+      <text id="r" x="118" y="560" font-size="340">R</text>
+      <text id="und" x="0" y="560" font-size="340" letter-spacing="-6">und</text>
+    </g>
+  </defs>
+  <use href="#words" class="edge" />
+  <use href="#words" />
+  <g id="wheel"></g>
+  <g id="tag">
+    <rect x="96" y="622" width="1008" height="76" fill="#111" />
+    <text x="600" y="676" text-anchor="middle" style="font-family: Newsreader; font-weight: 560; fill: #f4f4f4" font-size="50" letter-spacing="1">Someone has to deliver it.</text>
+  </g>
+</svg>
+<script>
+  // The o of Round is his front wheel, set between the letters.
+  document.fonts.ready.then(() => Promise.all([document.fonts.load('340px Gloock'), document.fonts.load('560 50px Newsreader')])).then(() => {
+    const R = 101, gap = 12, r = document.getElementById('r'), und = document.getElementById('und')
+    const a = r.getComputedTextLength(), b = und.getComputedTextLength(), start = (1200 - a - b - R * 2 - gap * 2) / 2
+    r.setAttribute('x', start); und.setAttribute('x', start + a + R * 2 + gap * 2)
+    const x = start + a + gap + R, y = 560 - R + 5, spokes = Array.from({ length: 12 }, (_, i) => { const t = (i + 0.5) * Math.PI / 6; return `M${x + 13 * Math.cos(t + 0.9)} ${y + 13 * Math.sin(t + 0.9)}L${x + (R - 20) * Math.cos(t)} ${y + (R - 20) * Math.sin(t)}` }).join('')
+    document.getElementById('wheel').innerHTML = `<circle cx="${x}" cy="${y}" r="${R + 11}" fill="#f4f4f4"/><circle cx="${x}" cy="${y}" r="${R - 13}" fill="#f4f4f4" stroke="#111" stroke-width="26"/><path d="${spokes}" stroke="#111" stroke-width="5"/><circle cx="${x}" cy="${y}" r="17" fill="#111"/>`
+    document.body.className = 'ready'
+  })
+</script>

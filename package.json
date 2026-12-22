@@ -1,0 +1,28 @@
+{
+  "name": "paper-round",
+  "description": "Someone has to deliver it.",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "artwork": "node scripts/artwork.mjs",
+    "startup": "python3 scripts/startup-images.py > /dev/null"
+  },
+  "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/gloock": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.5"
+  }
+}

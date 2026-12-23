@@ -6,7 +6,7 @@ const KEYS: Record<string, Way> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight:
 const REACH = 44
 const STILL = 0.16
 
-interface Actions { throw(): void; pause(): void; mute(): void; /** The first touch. */ touched(): void }
+interface Actions { throw(): void; pause(): void; mute(): void; screenshot(): void; /** The first touch. */ touched(): void }
 
 /** Keys and thumbs. Each key is its own source, so letting go of one never lets go of another. */
 export class Input {
@@ -28,6 +28,7 @@ export class Input {
       else if (e.code === 'Space') { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); act.throw() } }
       else if (e.code === 'KeyP' || e.code === 'Escape') act.pause()
       else if (e.code === 'KeyM') act.mute()
+      else if (e.code === 'KeyC') act.screenshot()
     }, options)
     addEventListener('keyup', e => this.held.delete(e.code), options)
     addEventListener('blur', () => this.clear(), options)

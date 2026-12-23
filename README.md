@@ -15,14 +15,14 @@ An isometric arcade game in black and white, built with three.js. Ride up one st
 | Steer | Left thumb, left and right | ← / → or A / D |
 | Faster, slower | Left thumb, up and down | ↑ / ↓ or W / S |
 | Throw | Tap anywhere on the right half | Space, or click |
-| Pause / mute | Buttons, top right | P or Escape / M |
+| Pause / mute / take a screenshot | Buttons, top right | P or Escape / M / C |
 
 - **White houses take the paper. Black houses don't.** Miss a customer, or break their window, and tomorrow their house is black. A perfect day wins a new customer.
 - **Throw before you reach the door.** The paper keeps the speed of the bike. On your first Monday, a mark on the ground shows where it would land.
 - **The pavement is the best place to throw from**, and it is where the bins, dogs and lampposts are.
 - **Pay** is 10p on the doorstep and 25p through the letterbox. A customer's window costs you 50p.
 - **The bag holds ten papers.** Bundles on the pavement hold five more.
-- **Three crashes in a week and you're sacked.** You also lose the job if nobody wants the paper.
+- **You start with three lives, and get another every morning.** A crash costs one. Run out and you're sacked. You also lose the job if nobody wants the paper.
 
 Every day adds something new, and the front page says what. Finish Sunday and you keep your job, for another week with more in the way. Everybody gets the same weeks, so best pay is a fair comparison.
 

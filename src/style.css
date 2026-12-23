@@ -156,15 +156,16 @@ dd { font-weight: 700; }
 #bag { display: flex; gap: 2px; height: 20px; align-items: center; }
 #bag i { width: 7px; height: 16px; border: 1.5px solid var(--ink); border-radius: 3px; opacity: 0.22; }
 #bag i.on { opacity: 1; background: linear-gradient(transparent 38%, var(--ink) 38% 62%, transparent 62%); }
-#strikes { display: flex; gap: 3px; }
-#strikes svg { width: 17px; height: 17px; }
+#lives { display: flex; align-items: center; gap: 4px; font: 400 20px/1 var(--head); font-variant-numeric: lining-nums; }
+#lives svg { width: 17px; height: 17px; }
 .route { position: relative; margin-top: 4px; padding-top: 7px; }
 #round { display: flex; list-style: none; }
 #round svg { width: 11.5px; height: 13px; margin-right: 1px; }
 @media (max-width: 440px) { .ticket { padding-inline: 9px; } #round svg { width: 10px; margin-right: 0.5px; } }
 #here { position: absolute; top: 0; border: solid transparent; border-width: 6px 4.5px 0; border-top-color: var(--ink); translate: -4px; }
 @media (min-width: 700px) and (min-height: 600px) { .ticket { zoom: 1.25; } }
-.top { position: absolute; top: calc(12px + var(--top)); right: calc(12px + var(--right)); display: flex; gap: 8px; }
+.top { position: absolute; top: calc(12px + var(--top)); right: calc(12px + var(--right)); display: flex; flex-flow: row-reverse wrap; gap: 8px; }
+@media (max-width: 480px) { .top { width: 100px; } } /* two to a row, clear of the ticket */
 #app:not([data-state='riding']) #pause, #app[data-state='page'] .top { display: none; }
 .off, [aria-pressed='true'] .on { display: none; }
 [aria-pressed='true'] .off { display: block; }
@@ -193,6 +194,10 @@ dd { font-weight: 700; }
 .toss svg { width: 52px; height: 52px; }
 #thumbs:active .toss { background: var(--paper); }
 
+/* Taking a screenshot */
+.flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: #fff; transition: opacity 0.5s; }
+.flash.on { opacity: 0.8; transition: none; }
+
 /* Paused */
 .screen { position: absolute; inset: 0; display: flex; padding: calc(14px + var(--top)) calc(14px + var(--right)) calc(14px + var(--bottom)) calc(14px + var(--left)); visibility: hidden; }
 #app[data-state='paused'] #paused { visibility: visible; }
@@ -211,6 +216,7 @@ dd { font-weight: 700; }
   #app[data-state='page'] .sheet { animation: fade 0.3s; }
   #app:not([data-state='page']) .sheet { animation: fade 0.3s reverse forwards; }
   #pops b { animation: fade 1.1s; }
+  .flash.on { opacity: 0.25; }
   #toast { scale: 1; rotate: 0deg; } #toast[data-show] { rotate: 0deg; }
 }
 @keyframes fade { from { opacity: 0; } }

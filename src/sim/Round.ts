@@ -21,11 +21,12 @@ export const TUNE = {
   dog: 7.6, dogSide: 3.2, chase: 3.2, bite: 1.3,
 } as const
 export const PAY = { step: 10, letterbox: 25, window: -50 } as const
-export const CRASHES = 3
+/** How many he starts with. A crash costs one, and he gets another each morning. */
+export const LIVES = 3
 
 /** How the week is going. */
-export interface Job { week: number; day: number; customers: readonly number[]; pay: number; crashes: number }
-export const hired = (): Job => ({ week: 1, day: MONDAY, customers: FIRST_CUSTOMERS, pay: 0, crashes: 0 })
+export interface Job { week: number; day: number; customers: readonly number[]; pay: number; lives: number }
+export const hired = (): Job => ({ week: 1, day: MONDAY, customers: FIRST_CUSTOMERS, pay: 0, lives: LIVES })
 
 export interface Paper { s: number; x: number; h: number; vs: number; vx: number; vh: number; /** The push of the wind. */ blow: number; t: number }
 /** Where a paper ended up. */
@@ -73,7 +74,7 @@ export function across(kind: Kind, t: number) {
 export interface Report {
   week: number; day: number; customers: number
   delivered: number; letterboxes: number; missed: number; windows: number; /** Windows of people who don't take the paper. */ others: number
-  crashes: Kind[]; /** All week. */ strikes: number; fed: number; thrown: number; earned: number; pay: number
+  crashes: Kind[]; /** How many are left. */ lives: number; fed: number; thrown: number; earned: number; pay: number
   lost: number; gained: number; perfect: boolean; sacked?: 'crashes' | 'customers'
 }
 
@@ -99,7 +100,7 @@ export class Round {
 
   constructor(job: Job) { this.job = job; this.things = things(job.week, job.day); this.papers = this.bag }
   get bag() { return heavy(this.job.day) ? TUNE.sunday : TUNE.bag }
-  get strikes() { return this.job.crashes + this.crashes.length }
+  get lives() { return this.job.lives - this.crashes.length }
   get wind() { return gust(this.s, this.job.week, this.job.day) }
   takes(house: number) { return this.job.customers.includes(house) }
   copy(): Round {
@@ -126,7 +127,7 @@ export class Round {
       this.down -= dt; this.v = Math.max(0, this.v - 14 * dt); this.x += (this.aside - this.x) * Math.min(1, dt * 5); this.vx = 0
       if (this.down <= 0) {
         this.down = 0; this.grace = TUNE.grace; this.v = TUNE.slow
-        if (this.strikes >= CRASHES) { this.over = true; events.push({ type: 'over' }); return events }
+        if (!this.lives) { this.over = true; events.push({ type: 'over' }); return events }
       }
     } else {
       this.grace = Math.max(0, this.grace - dt)
@@ -200,7 +201,7 @@ export class Round {
     // To the nearer side of whatever it was, if there's room.
     const left = t.x - t.hx - 0.4, right = t.x + t.hx + 0.4
     this.aside = t.kind === 'hole' ? PLANK.x : left < LEFT ? right : right > RIGHT ? left : this.x < t.x ? left : right
-    events.push({ type: 'crash', thing: t, last: this.strikes >= CRASHES })
+    events.push({ type: 'crash', thing: t, last: !this.lives })
   }
 
   /** The end of the day: what happened, and tomorrow's job if there is one. */
@@ -208,15 +209,15 @@ export class Round {
     const { job } = this, all = job.customers, kept = all.filter(h => this.served[h] && !this.smashed[h])
     const perfect = kept.length === all.length, fresh = perfect ? HOUSES.findIndex((_, i) => !all.includes(i)) : -1
     const customers = fresh < 0 ? kept : [...kept, fresh].sort((a, b) => a - b), pay = Math.max(0, job.pay + this.earned)
-    const sacked = this.strikes >= CRASHES ? 'crashes' : customers.length ? undefined : 'customers'
+    const sacked = !this.lives ? 'crashes' : customers.length ? undefined : 'customers'
     const report: Report = {
       week: job.week, day: job.day, customers: all.length, delivered: all.filter(h => this.served[h]).length, letterboxes: all.filter(h => this.served[h] === 'letterbox').length,
       missed: all.filter(h => !this.served[h]).length, windows: all.filter(h => this.smashed[h]).length, others: this.smashed.filter((s, i) => s && !this.takes(i)).length,
-      crashes: this.crashes, strikes: this.strikes, fed: this.fed, thrown: this.thrown, earned: this.earned, pay, lost: all.length - kept.length, gained: fresh < 0 ? 0 : 1, perfect, sacked,
+      crashes: this.crashes, lives: this.lives, fed: this.fed, thrown: this.thrown, earned: this.earned, pay, lost: all.length - kept.length, gained: fresh < 0 ? 0 : 1, perfect, sacked,
     }
     if (sacked) return { report }
     const last = job.day === SUNDAY
-    return { report, next: { week: job.week + (last ? 1 : 0), day: last ? MONDAY : job.day + 1, customers, pay, crashes: last ? 0 : this.strikes } }
+    return { report, next: { week: job.week + (last ? 1 : 0), day: last ? MONDAY : job.day + 1, customers, pay, lives: Math.max(last ? LIVES : 0, this.lives + 1) } } // a new week never starts with fewer than the first
   }
 }
 export const dayName = (day: number) => DAYS[day]!

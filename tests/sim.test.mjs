@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mulberry32 } from '../src/sim/Noise.ts'
-import { PAY, Round, TUNE, fly, hired, houseAt } from '../src/sim/Round.ts'
+import { LIVES, PAY, Round, TUNE, fly, hired, houseAt } from '../src/sim/Round.ts'
 import { HOUSES, LEFT, MOVES, RIGHT, SUNDAY, layout, things } from '../src/sim/Street.ts'
 const job = (week, day, extra) => ({ ...hired(), week, day, ...extra })
 
@@ -88,8 +88,8 @@ test('pay, customers and the sack', () => {
   d = end(0, r => { all(r); r.served[0] = '' }); assert.ok(!d.next.customers.includes(0)); assert.equal(d.next.customers.length, 9); assert.equal(d.report.missed, 1)
   d = end(0, r => { all(r); r.smashed[2] = true }); assert.ok(!d.next.customers.includes(2)); assert.equal(d.report.windows, 1)
   d = end(0, r => { all(r); r.smashed[1] = true }); assert.ok(d.report.perfect); assert.equal(d.report.others, 1)
-  d = end(6, all, { crashes: 2 }); assert.deepEqual([d.next.week, d.next.day, d.next.crashes], [2, 0, 0])
-  d = end(3, r => { all(r); r.crashes.push('bin') }, { crashes: 2 }); assert.equal(d.report.sacked, 'crashes'); assert.equal(d.next, undefined)
+  d = end(6, all); assert.deepEqual([d.next.week, d.next.day], [2, 0])
+  d = end(3, r => { all(r); r.crashes.push('bin') }, { lives: 1 }); assert.equal(d.report.sacked, 'crashes'); assert.equal(d.next, undefined)
   assert.equal(end(3, () => {}).report.sacked, 'customers')
   assert.equal(end(0, r => { r.earned = -50 }).report.pay, 0)
 
@@ -101,8 +101,15 @@ test('pay, customers and the sack', () => {
   assert.equal(houseAt(HOUSES[7].door), 7)
 })
 
-test('three crashes end it', () => {
-  const r = new Round(job(1, 0, { crashes: 1 })); const seen = []
+test('every morning brings another life', () => {
+  const next = (day, lives, ...crashes) => { const r = new Round(job(1, day, { lives })); r.served.fill('step'); r.crashes.push(...crashes); return r.finish().next.lives }
+  assert.equal(hired().lives, LIVES)
+  assert.equal(next(0, 3), 4); assert.equal(next(1, 4, 'bin'), 4); assert.equal(next(2, 3, 'bin', 'dog'), 2)
+  assert.equal(next(6, 5), 6); assert.equal(next(6, 1), LIVES, 'a new week starts with at least three')
+})
+
+test('it ends when the lives run out', () => {
+  const r = new Round(job(1, 0, { lives: 2 })); const seen = []
   r.things = r.things.filter(t => t.kind === 'bin').slice(0, 2)
   while (!r.over) { const next = r.things.find(t => !t.hit); seen.push(...r.step(next ? Math.sign(next.x - r.x) * Math.min(1, Math.abs(next.x - r.x) * 4) : 0, 0).map(e => e.type)) }
   assert.equal(seen.filter(t => t === 'crash').length, 2); assert.equal(r.finish().report.sacked, 'crashes')

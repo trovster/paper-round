@@ -1,7 +1,6 @@
 import { DAYS, FRIDAY, MONDAY, SATURDAY, SUNDAY, THURSDAY, TUESDAY, WEDNESDAY } from './Street.ts'
 import type { Kind } from './Street.ts'
 import type { Report } from './Round.ts'
-import { CRASHES } from './Round.ts'
 
 /** What a picture is of. */
 export type Shot = 'crash' | 'window' | 'dog' | 'post' | 'ride'
@@ -20,17 +19,16 @@ const CRASHED: Record<Exclude<Kind, 'bundle'>, [headline: string, text: string]>
   ball: ['Boy tackled by football', 'The referee, who is seven, waved play on.'],
   child: ['Boy sent off in street derby', 'Both players were spoken to by somebody’s mum.'],
 }
-const strikes = (r: Report) => r.strikes === CRASHES - 1 ? ' One more crash this week and he is out of a job.' : ''
 const lost = (n: number) => n ? ` ${count(n, 'customer has', 'customers have')} cancelled.` : ''
 
 /** In order of importance: the first one that is true makes the front page. */
 const STORIES: { when: (r: Report) => boolean; tell: (r: Report) => Story }[] = [
-  { when: r => r.sacked === 'crashes', tell: r => ({ headline: 'Paper boy sacked', shot: 'crash', caption: 'The moment it all went wrong. Again.', text: `Three crashes in one week proved too many for the newsagent. “He was fine on the straight bits,” they said. He leaves with ${money(r.pay)} and a limp.` }) },
+  { when: r => r.sacked === 'crashes', tell: r => ({ headline: 'Paper boy sacked', shot: 'crash', caption: 'The moment it all went wrong. Again.', text: `It was one crash too many for the newsagent. “He was fine on the straight bits,” they said. He leaves with ${money(r.pay)} and a limp.` }) },
   { when: r => r.sacked === 'customers', tell: r => ({ headline: 'Nobody wants this newspaper', shot: 'ride', caption: 'The boy, with nowhere to go.', text: `The last reader has cancelled, so you are holding the only copy. The boy leaves with ${money(r.pay)}.` }) },
-  { when: r => r.windows > 1, tell: r => ({ headline: 'Vandal on two wheels', shot: 'window', caption: 'Breaking news.', text: `${count(r.windows, 'window')} went in one morning, all of them belonging to readers.${lost(r.lost)}${strikes(r)}` }) },
-  { when: r => r.windows === 1, tell: r => ({ headline: 'News breaks window', shot: 'window', caption: 'This is not the letterbox.', text: `“I do like to get the paper in the front room,” said a former reader, “but not like that.”${lost(r.lost)}${strikes(r)}` }) },
-  { when: r => r.crashes.length > 1, tell: r => ({ headline: 'Boy falls off bike, twice', shot: 'crash', caption: 'One of the two.', text: `He got back on both times, to applause from a man at a bus stop.${lost(r.lost)}${strikes(r)}` }) },
-  { when: r => r.crashes.length === 1, tell: r => { const [headline, text] = CRASHED[r.crashes[0] as keyof typeof CRASHED]; return { headline, text: `${text}${lost(r.lost)}${strikes(r)}`, shot: 'crash', caption: 'Ouch. Picture: a neighbour.' } } },
+  { when: r => r.windows > 1, tell: r => ({ headline: 'Vandal on two wheels', shot: 'window', caption: 'Breaking news.', text: `${count(r.windows, 'window')} went in one morning, all of them belonging to readers.${lost(r.lost)}` }) },
+  { when: r => r.windows === 1, tell: r => ({ headline: 'News breaks window', shot: 'window', caption: 'This is not the letterbox.', text: `“I do like to get the paper in the front room,” said a former reader, “but not like that.”${lost(r.lost)}` }) },
+  { when: r => r.crashes.length > 1, tell: r => ({ headline: 'Boy falls off bike, twice', shot: 'crash', caption: 'One of the two.', text: `He got back on both times, to applause from a man at a bus stop.${lost(r.lost)}` }) },
+  { when: r => r.crashes.length === 1, tell: r => { const [headline, text] = CRASHED[r.crashes[0] as keyof typeof CRASHED]; return { headline, text: `${text}${lost(r.lost)}`, shot: 'crash', caption: 'Ouch. Picture: a neighbour.' } } },
   { when: r => r.missed > r.customers / 2, tell: r => ({ headline: 'News fails to arrive', shot: 'ride', caption: 'Last seen heading that way.', text: `${count(r.missed, 'reader')} had to find out what was going on by looking out of the window.${lost(r.lost)}` }) },
   { when: r => r.others > 0, tell: r => ({ headline: 'Man who hates papers gets one', shot: 'window', caption: 'Delivered, in a sense.', text: `“I don’t even take the Thud,” he said, picking it out of the piano.${lost(r.lost)}` }) },
   { when: r => r.fed > 0, tell: r => ({ headline: 'Dog enjoys crossword', shot: 'dog', caption: 'Seven across, chewed.', text: `He finished it in under a minute, along with the sport and the weather.${lost(r.lost)}` }) },

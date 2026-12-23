@@ -111,6 +111,7 @@
 
       <svg class="sprite" aria-hidden="true">
         <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12" fill="none" stroke="currentColor" stroke-width="3.400"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v10.500H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
         <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
         <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 3.800V5.700L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.500l5 5M20.500 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
         <symbol id="i-paper" viewBox="0 0 24 24"><g transform="rotate(-38 12 12)" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"><path d="M4 8.500h16v7H4z" fill="#f4f4f4"/><path d="M10.200 8.500h3.600v7h-3.600z" fill="currentColor"/><ellipse cx="4" cy="12" rx="1.700" ry="3.500" fill="#f4f4f4"/></g></symbol>
@@ -120,14 +121,13 @@
         <symbol id="i-done" viewBox="0 0 14 14"><path d="M1.500 6.500L7 1.500l5.500 5v6h-11z" fill="#f4f4f4" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M4 8l2.300 2.300L10.200 6" fill="none" stroke="currentColor" stroke-width="1.800"/></symbol>
         <symbol id="i-miss" viewBox="0 0 14 14"><path d="M1.500 6.500L7 1.500l5.500 5v6h-11z" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1.500 1.500"/><path d="M4.500 6l5 5M9.500 6l-5 5" stroke="currentColor" stroke-width="1.600"/></symbol>
         <symbol id="i-wheel" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#f4f4f4" stroke="currentColor" stroke-width="2.200"/><circle cx="8" cy="8" r="1.300" fill="currentColor"/></symbol>
-        <symbol id="i-bent" viewBox="0 0 16 16"><path d="M8 2c4 .5 6.500 2.500 5 5s1 5-3 6.500-7-.5-7.500-4S4 1.500 8 2z" fill="currentColor"/><path d="M5.500 5.500l5 5M10.500 5.500l-5 5" stroke="#f4f4f4" stroke-width="1.500"/></symbol>
       </svg>
 
       <div id="hud">
         <div id="thumbs" aria-hidden="true"><i class="stick"><b></b></i><i class="toss"><svg><use href="#i-paper"/></svg></i></div>
         <div class="ticket">
           <p class="line"><strong id="day"></strong><b id="pay">0p</b></p>
-          <p class="line"><span id="bag" role="img"></span><span id="strikes" role="img"></span></p>
+          <p class="line"><span id="bag" role="img"></span><span id="lives" role="img"><svg><use href="#i-wheel"/></svg><b></b></span></p>
           <div class="route"><ol id="round" aria-hidden="true"></ol><i id="here"></i></div>
         </div>
         <div id="pops" aria-hidden="true"></div>
@@ -156,13 +156,15 @@
           <p>Everything is paused.</p>
           <dl class="how"></dl>
           <button id="resume" class="big" type="button">Carry on</button>
-          <button id="restart" class="small" type="button">Resign, and start a new week</button>
+          <button id="restart" class="small" type="button">Resign, and start again</button>
         </div>
       </section>
 
+      <div class="flash" aria-hidden="true"></div>
       <nav class="top" aria-label="Game">
-        <button id="mute" class="square" type="button" aria-pressed="false" aria-label="Mute"><svg class="on" aria-hidden="true"><use href="#i-on"/></svg><svg class="off" aria-hidden="true"><use href="#i-off"/></svg></button>
         <button id="pause" class="square" type="button" aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button id="mute" class="square" type="button" aria-pressed="false" aria-label="Mute"><svg class="on" aria-hidden="true"><use href="#i-on"/></svg><svg class="off" aria-hidden="true"><use href="#i-off"/></svg></button>
+        <button id="camera" class="square" type="button" aria-label="Take a screenshot"><svg aria-hidden="true"><use href="#i-camera"/></svg></button>
       </nav>
       <div id="splash" role="status"><img src="%BASE_URL%assets/ui/logo.webp" width="1200" height="720" alt="Paper Round: Someone has to deliver it." /><progress max="1" value="0" aria-label="Loading"></progress></div>
     </div>

@@ -1,5 +1,4 @@
-import type { Report } from '../sim/Round.ts'
-import { CRASHES } from '../sim/Round.ts'
+import type { Job, Report } from '../sim/Round.ts'
 import { VACANCY, dateline, money, story, warning } from '../sim/News.ts'
 import type { Story } from '../sim/News.ts'
 import { DAYS, MONDAY } from '../sim/Street.ts'
@@ -20,14 +19,14 @@ export const FrontPage = {
     list(get('ads'), [...(best ? [['Best pay', money(best)] as const] : []), ...controls(touch)])
     get('ads').dataset.size = String(best ? controls(touch).length + 1 : controls(touch).length)
   },
-  /** After a round. `tomorrow` is the next day, if he still has a job. */
-  report(r: Report, best: number, record: boolean, tomorrow?: number) {
-    this.set(story(r), dateline(r.week, r.day), tomorrow ?? MONDAY, tomorrow === undefined ? 'Apply again' : `Start ${DAYS[tomorrow]}`, false)
-    if (tomorrow === undefined) write('tag', 'Boy wanted. Starts Monday')
+  /** After a round. `next` is tomorrow, if he still has a job. */
+  report(r: Report, best: number, record: boolean, next?: Job) {
+    this.set(story(r), dateline(r.week, r.day), next?.day ?? MONDAY, next ? `Start ${DAYS[next.day]}` : 'Apply again', false)
+    if (!next) write('tag', 'Boy wanted. Starts Monday')
     list(get('ads'), [
       ['Customers', `${r.customers - r.lost + r.gained}${change(r.gained - r.lost)}`],
       ['Pay', `${money(r.pay)}${r.earned > 0 ? ` (+${money(r.earned)})` : ''}`],
-      [record ? 'New best' : 'Best pay', money(best)], ['Crashes', `${r.strikes} of ${CRASHES}`],
+      [record ? 'New best' : 'Best pay', money(best)], ['Lives', next ? `${next.lives}${change(next.lives - r.lives)}` : `${r.lives}`],
     ])
     get('ads').dataset.size = '4'
   },
@@ -37,5 +36,5 @@ export const FrontPage = {
     const w = warning(next); write('tag', title ? 'Monday' : `Tomorrow: ${DAYS[next]}`); write('warning', w.headline); write('advice', w.text); write('go', button)
     get('page').classList.toggle('title', title)
   },
-  controls(touch: boolean) { list(document.querySelector('#paused .how')!, controls(touch)) },
+  controls(touch: boolean) { list(document.querySelector('#paused .how')!, touch ? controls(true) : [...controls(false), ['Screenshot', 'C']]) },
 }

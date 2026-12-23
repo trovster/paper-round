@@ -3,7 +3,7 @@ import { Input } from '../Input.ts'
 import { Sound } from '../Sound.ts'
 import { readBest, readMuted, saveBest, saveMuted } from '../Storage.ts'
 import { clamp, lerp } from '../sim/Noise.ts'
-import { CRASHES, Round, TICK, TUNE, hired } from '../sim/Round.ts'
+import { Round, TICK, TUNE, hired } from '../sim/Round.ts'
 import type { Event, Job, Report } from '../sim/Round.ts'
 import { DAYS, END, HOUSES, MONDAY, START } from '../sim/Street.ts'
 import { VACANCY, money, story } from '../sim/News.ts'
@@ -16,7 +16,7 @@ import { Stage } from './Stage.ts'
 import { Things } from './Things.ts'
 
 type State = 'page' | 'riding' | 'paused'
-const IDS = ['day', 'pay', 'bag', 'strikes', 'round', 'here', 'pops', 'toast', 'hint', 'page', 'photo', 'go', 'mute', 'pause', 'resume', 'restart', 'paused'] as const
+const IDS = ['day', 'pay', 'bag', 'lives', 'round', 'here', 'pops', 'toast', 'hint', 'page', 'photo', 'go', 'mute', 'camera', 'pause', 'resume', 'restart', 'paused'] as const
 const icon = (id: string) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#i-${id}`); s.append(u); return s }
 const show = (s: Element, id: string) => s.firstElementChild!.setAttribute('href', `#i-${id}`)
 
@@ -80,18 +80,17 @@ export class Game {
     this.stage.scene.add(this.houses.root, this.things.root, this.effects.root, this.boy.root)
     this.input = new Input(document.getElementById('thumbs')!, {
       throw: () => { this.wake(); if (this.state === 'riding') this.toss = true },
-      pause: () => (this.state === 'paused' ? this.resume() : this.pause()), mute: () => this.mute(),
+      pause: () => (this.state === 'paused' ? this.resume() : this.pause()), mute: () => this.mute(), screenshot: () => this.screenshot(),
       touched: () => { if (app.classList.contains('touch')) return; app.classList.add('touch'); FrontPage.controls(true); if (this.state === 'page' && ui.page.classList.contains('title')) FrontPage.vacancy(this.best, true) },
     })
     if (matchMedia('(pointer: coarse)').matches || options.has('touch')) app.classList.add('touch')
 
     const { signal } = this.controller, on = (el: HTMLElement, act: () => void) => el.addEventListener('click', () => { this.wake(); act() }, { signal })
-    on(ui.go, () => this.go()); on(ui.resume, () => this.resume()); on(ui.pause, () => this.pause()); on(ui.mute, () => this.mute()); on(ui.restart, () => { this.job = undefined; this.begin(hired()) })
+    on(ui.go, () => this.go()); on(ui.resume, () => this.resume()); on(ui.pause, () => this.pause()); on(ui.mute, () => this.mute()); on(ui.camera, () => this.screenshot()); on(ui.restart, () => this.restart())
     addEventListener('blur', () => this.pause(), { signal })
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.sound?.setActive(false) } else this.sound?.setActive(this.state !== 'paused') }, { signal })
 
     ui.round.append(...HOUSES.map(() => { const li = document.createElement('li'); li.append(icon('yes')); return li }))
-    ui.strikes.append(...Array.from({ length: CRASHES }, () => icon('wheel')))
     ui.bag.append(...Array.from({ length: TUNE.bag }, () => document.createElement('i')))
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(canvas)
     if (options.has('stats')) { this.stats = document.createElement('div'); this.stats.className = 'stats'; app.append(this.stats) }
@@ -100,10 +99,9 @@ export class Game {
 
     // Dev options: a day, a week, or a front page from an invented day.
     const day = DAYS.findIndex(d => d.toLowerCase() === options.get('day')?.toLowerCase()), week = Math.max(1, Math.floor(Number(options.get('week'))) || 1)
-    this.set({ ...hired(), week, day: day < 0 ? MONDAY : day })
-    if (day >= 0 || options.has('week')) { this.job = this.round.job; this.begin(this.job) }
+    if (day >= 0 || options.has('week')) this.begin({ ...hired(), week, day: day < 0 ? MONDAY : day })
     else if (options.has('page')) this.invent(options.get('page')!)
-    else { FrontPage.vacancy(this.best, this.touch); this.place(0); this.develop(VACANCY.shot, true) }
+    else this.home()
   }
   private get touch() { return this.app.classList.contains('touch') }
   private start(ready: () => void) {
@@ -141,7 +139,16 @@ export class Game {
     this.was = { s: this.round.s, x: this.round.x }; this.across = this.round.x; this.owed = 0; this.ended = 0; this.thrown = this.fallen = 9; this.toss = false
     this.due = []; this.taken.clear(); this.pops.forEach(p => p.el.remove()); this.pops = []
   }
-  private go() { if (this.state === 'page') this.begin(this.job ?? hired()) }
+  private go() { if (this.state !== 'page') return; if (this.job) this.begin(this.job); else this.restart() }
+  /** The home screen: the paper with the job in it. */
+  private home() { this.show('page'); this.set(hired()); this.job = this.round.job; FrontPage.vacancy(this.best, this.touch); this.develop(VACANCY.shot, true) }
+  private restart() { this.home(); this.land(); this.sound?.setActive(true); this.sound?.page() }
+  /** A new front page spins in. */
+  private land() {
+    const sheet = document.querySelector<HTMLElement>('.sheet')!
+    sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''; sheet.scrollTop = 0 // measuring it in between starts the animation again
+    this.input.clear(); if (!this.touch) this.ui.go.focus({ preventScroll: true })
+  }
   private begin(job: Job) {
     this.set(job); this.job = undefined
     this.ui.day.textContent = DAYS[job.day]!; this.ui.round.querySelectorAll('svg').forEach((s, i) => show(s, job.customers.includes(i) ? 'yes' : 'no')); this.hud()
@@ -155,24 +162,42 @@ export class Game {
   }
   private resume() { if (this.state !== 'paused') return; this.show('riding'); this.input.clear(); this.sound?.setActive(true); (document.activeElement as HTMLElement | null)?.blur() }
 
+  /** Saves the view. The lettering and buttons aren't on the canvas, so they stay out of the picture. */
+  private screenshot() {
+    if (this.state === 'page') return
+    this.stage.render() // again, because the browser empties the canvas once it has been shown
+    this.stage.renderer.domElement.toBlob(blob => { if (blob) void this.save(new File([blob], 'paper-round.png', { type: blob.type })) })
+    const flash = document.querySelector('.flash')!
+    flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 60)
+  }
+  private async save(file: File) {
+    // On an iPhone or iPad only the share sheet can save to Photos. He waits behind it.
+    if ('standalone' in navigator && navigator.maxTouchPoints > 1 && navigator.canShare?.({ files: [file] })) {
+      this.pause()
+      try { return await navigator.share({ files: [file] }) } catch (error) { if ((error as Error).name === 'AbortError') return }
+    }
+    const url = URL.createObjectURL(file)
+    Object.assign(document.createElement('a'), { href: url, download: file.name }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+
   /** The day is over: go to press. */
   private publish() {
     const { report, next } = this.round.finish(), record = report.pay > this.best && !this.options.has('day') && !this.options.has('week')
     if (record) { this.best = report.pay; saveBest(this.best) }
-    this.job = next; this.print(report, record, next?.day)
+    this.print(report, record, next)
     this.sound?.page(); if (report.sacked) this.sound?.sacked(); else if (record && report.day > 0) this.sound?.best()
   }
-  private print(report: Report, record: boolean, tomorrow?: number) {
-    FrontPage.report(report, Math.max(this.best, report.pay), record && this.best > 0, tomorrow); this.develop(story(report).shot)
-    this.show('page'); this.input.clear(); document.querySelector('.sheet')!.scrollTop = 0
-    if (!this.touch) this.ui.go.focus({ preventScroll: true })
+  private print(report: Report, record: boolean, next?: Job) {
+    this.job = next; FrontPage.report(report, Math.max(this.best, report.pay), record && this.best > 0, next); this.develop(story(report).shot)
+    this.show('page'); this.land()
   }
   /** A front page from a day that never happened. */
   private invent(what: string) {
-    const r: Report = { week: 1, day: 2, customers: 10, delivered: 8, letterboxes: 3, missed: 2, windows: 0, others: 0, crashes: ['hole'], strikes: 2, fed: 0, thrown: 12, earned: 125, pay: 395, lost: 2, gained: 0, perfect: false }
+    const r: Report = { week: 1, day: 2, customers: 10, delivered: 8, letterboxes: 3, missed: 2, windows: 0, others: 0, crashes: ['hole'], lives: 2, fed: 0, thrown: 12, earned: 125, pay: 395, lost: 2, gained: 0, perfect: false }
     const sacked = what === 'sacked' ? 'crashes' as const : undefined
-    this.place(0); this.photograph('ride', this.round.x, this.round.s)
-    this.print({ ...r, sacked, ...(what === 'perfect' && { crashes: [], strikes: 0, missed: 0, lost: 0, gained: 1, perfect: true }) }, false, sacked ? undefined : 3)
+    this.set(hired()); this.place(0); this.photograph('ride', this.round.x, this.round.s)
+    this.print({ ...r, sacked, ...(sacked && { lives: 0 }), ...(what === 'perfect' && { crashes: [], lives: 5, missed: 0, lost: 0, gained: 1, perfect: true }) }, false, sacked ? undefined : { ...hired(), day: 3, pay: r.pay, lives: what === 'perfect' ? 6 : 3 })
   }
 
   // Pictures
@@ -193,10 +218,10 @@ export class Game {
   /** A few words over a place in the street. */
   private pop(text: string, x: number, y: number, s: number) { const el = document.createElement('b'); el.textContent = text; this.ui.pops.append(el); this.pops.push({ el, x, y, s, until: this.time + 1.1 }) }
   private hud() {
-    const { ui, round } = this, bag = `${round.papers} papers in the bag`, crashes = `${round.strikes} of ${CRASHES} crashes`
+    const { ui, round } = this, bag = `${round.papers} papers in the bag`, lives = `${round.lives} ${round.lives === 1 ? 'life' : 'lives'}`
     ui.pay.textContent = money(Math.max(0, round.job.pay + round.earned))
     ;[...ui.bag.children].forEach((e, i) => { e.className = i < round.papers ? 'on' : ''; (e as HTMLElement).hidden = i >= round.bag }); ui.bag.setAttribute('aria-label', bag)
-    ;[...ui.strikes.children].forEach((e, i) => show(e, i < round.strikes ? 'bent' : 'wheel')); ui.strikes.setAttribute('aria-label', crashes)
+    ui.lives.lastElementChild!.textContent = `×${round.lives}`; ui.lives.setAttribute('aria-label', lives)
   }
   private house(i: number, id: string) { show(this.ui.round.children[i]!.firstElementChild!, id) }
 
@@ -210,7 +235,7 @@ export class Game {
     else if (e.type === 'missed') this.house(e.house, 'miss')
     else if (e.type === 'crash') {
       sound?.crash(e.thing.kind); this.fallen = 0; effects.burst(round.x, 0.6, round.s + 0.5, 9, 1.5); navigator.vibrate?.(60)
-      this.snap('crash', round.x, round.s + 1, 0.34); this.toast(e.last ? 'Sacked!' : round.strikes === CRASHES - 1 ? 'Last chance!' : 'Ouch!')
+      this.snap('crash', round.x, round.s + 1, 0.34); this.toast(e.last ? 'Sacked!' : round.lives === 1 ? 'Last chance!' : 'Ouch!')
     } else if (e.type === 'paper') {
       const { paper: p, fate, house } = e, h = HOUSES[house]!
       effects.land(p, fate === 'letterbox' ? 'door' : fate === 'window' || fate === 'dog' ? 'gone' : 'lie')
@@ -220,7 +245,7 @@ export class Game {
       else { sound?.flop(); if (fate === 'garden') effects.rustle(p.x, 0, p.s, 4) }
       if (e.pay) this.pop(e.pay > 0 ? `+${money(e.pay)}` : `−${money(-e.pay)}`, -5.2, fate === 'step' ? 1.2 : 2.6, p.s)
       if (e.pay > 0) { this.house(house, 'done'); this.snap('post', -3.8, h.door, 0.06) }
-    } else { this.ended = 0.01; if (!round.strikes || round.strikes < CRASHES) this.toast('') }
+    } else { this.ended = 0.01; if (round.lives) this.toast('') }
     this.hud()
   }
   private play(dt: number) {
@@ -239,7 +264,7 @@ export class Game {
   /** Moves everything to where it is now. */
   private place(dt: number) {
     const { round, effects, state, time } = this, t = clamp(this.owed / TICK, 0, 1), s = lerp(this.was.s, round.s, t), x = lerp(this.was.x, round.x, t), riding = state !== 'page', calm = this.calm.matches
-    this.boy.update({ s, x, speed: riding && !this.ended ? round.v : 0, side: round.vx, bag: round.papers / round.bag, thrown: this.thrown, fallen: this.fallen, fall: round.strikes >= CRASHES ? Infinity : TUNE.down, time, dt, calm, waiting: round.s === START && !riding })
+    this.boy.update({ s, x, speed: riding && !this.ended ? round.v : 0, side: round.vx, bag: round.papers / round.bag, thrown: this.thrown, fallen: this.fallen, fall: round.lives ? TUNE.down : Infinity, time, dt, calm, waiting: round.s === START && !riding })
     // He flickers while nothing can hit him.
     this.boy.root.visible = !round.grace || calm || Math.floor(round.grace * 12) % 2 === 0
     this.things.update(dt, time, s); effects.papers(round.flying, this.owed)

@@ -131,7 +131,7 @@ class Item {
     else if (t.kind === 'cone') { p.y = k ? Math.max(0.12, 0.12 + 3.4 * k - 7 * k * k) : 0; p.z -= Math.min(k, 0.6) * 5; root.rotation.x = Math.min(k, 0.55) * 14 }
     else if (t.kind === 'parked') root.rotation.z = k && k < 0.6 ? Math.sin(k * 40) * 0.03 * (1 - k / 0.6) : 0
     else if (t.kind === 'car') {
-      const moving = t.t > 1.6 && t.t < 4; this.lights!.visible = t.t >= 0 && t.t < 5 && t.t % 0.44 < 0.24
+      const moving = t.t > 1.6 && t.t < 4.35; this.lights!.visible = t.t >= 0 && t.t < 5 && t.t % 0.44 < 0.24
       p.y = moving ? Math.abs(Math.sin(t.t * 23)) * 0.018 : 0
     } else if (t.kind === 'ball') {
       const go = t.t < 0 || t.t > 9 ? 0 : 1; root.visible = !!go

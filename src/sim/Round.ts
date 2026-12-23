@@ -64,7 +64,7 @@ export function fly(p: Paper, dt = TICK): Fate | undefined {
 
 /** Where something that crosses the road has got to, `t` seconds after it noticed him. */
 export function across(kind: Kind, t: number) {
-  if (kind === 'car') return -4.6 + clamp((t - 1.6) * 2.6, 0, 6.2)
+  if (kind === 'car') { const u = Math.max(0, t - 1.6); return -4.6 + Math.min(6.2, 2.6 * (u < 0.7 ? u * u / 1.4 : u - 0.35)) } // it pulls away gently
   const back = (from: number) => Math.min(14, from + 3.6 * Math.max(0, t - 5.4)) // the child fetches the ball
   return kind === 'ball' ? Math.max(12 - 4 * t, back(-1.6)) : Math.max(14.5 - 3.6 * t, back(-1.34))
 }

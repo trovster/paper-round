@@ -44,17 +44,19 @@ export function play(Round, job, random, { lane = -0.9, delay = 15, slip = 0.09 
   while (!r.over) {
     seen.push({ s: r.s, x: r.x, v: r.v, things: r.things.filter(t => !t.hit && t.kind !== 'bundle' && t.s > r.s - 2 && t.s < r.s + 14).map(t => ({ ...t })) })
     const now = seen.length > delay ? seen.shift() : seen[0]
+    // Lights flash on a drive: get past before the car is out, if there's time.
+    const beats = t => t.kind === 'car' && t.t >= 0 && t.s > r.s - 3 && (t.s + 1.5 - r.s) / Math.max(r.v, 8) + t.t < 2.1, rush = now.things.some(beats)
     // The lane with the fewest things in it for as far as it can see, and the shortest way over.
     const cost = l => Math.abs(l - r.x) * 0.5 + Math.abs(l - lane) * 0.8 + now.things.reduce((sum, t) => {
       const ahead = t.s - r.s
-      if (t.kind === 'dog' || ahead < -t.hs - 0.6) return sum
-      const then = t.t + Math.max(0, ahead) / Math.max(3, r.v) // when he gets there
-      const out = t.kind === 'car' && then > 1.5 && then < 4.2, x = out ? 0.5 : MOVES.has(t.kind) && t.t >= 0 ? across(t.kind, then) : t.x
-      const wide = (out ? 3.1 : t.kind === 'hole' && Math.abs(l - 2.2) < 0.3 ? -1 : t.hx) + 0.42
+      if (t.kind === 'dog' || ahead < -t.hs - 0.6 || beats(t)) return sum
+      const then = t.t + delay / 60 + Math.max(0, ahead) / Math.max(3, r.v) // when he gets there, allowing for how late he saw it
+      const x = MOVES.has(t.kind) && t.t >= 0 ? across(t.kind, then) : t.x
+      const wide = (t.kind === 'hole' && Math.abs(l - 2.2) < 0.3 ? -1 : t.hx) + 0.42
       const between = ahead - t.hs < 3.5 && x > Math.min(l, r.x) - wide && x < Math.max(l, r.x) + wide // in the way of getting there
       return sum + (Math.abs(l - x) < wide || between ? 60 / (3 + Math.max(0, ahead)) : 0)
     }, 0)
-    if (r.time * 60 % 6 < 1) plan = LANES.reduce((a, b) => cost(b) < cost(a) - 0.2 ? b : a, plan)
+    if (r.time * 60 % 6 < 1) plan = LANES.reduce((a, b) => cost(b) < cost(a) - 0.8 ? b : a, plan)
     const off = plan - r.x, chased = r.things.some(t => t.kind === 'dog' && t.t >= 0 && !t.hit && t.mood !== 'fed' && t.mood !== 'bored' && t.s < r.s + 3)
     if (hold > 0) hold--
     let toss = false
@@ -62,7 +64,7 @@ export function play(Round, job, random, { lane = -0.9, delay = 15, slip = 0.09 
       const a = r.aim(), late = r.job.customers.find(h => !r.served[h] && Math.abs(a.paper.s - door(h)) < 0.12)
       if (late !== undefined) hold = Math.max(1, Math.round(2 + gauss(random) * slip * 60))
     }
-    events.push(...r.step(Math.abs(off) < 0.12 ? 0 : Math.max(-1, Math.min(1, off * 2)), chased ? 1 : cost(plan) > 5 ? -1 : 0, toss))
+    events.push(...r.step(Math.abs(off) < 0.12 ? 0 : Math.max(-1, Math.min(1, off * 2)), chased || rush ? 1 : cost(plan) > 5 ? -1 : 0, toss))
   }
   return { round: r, events }
 }

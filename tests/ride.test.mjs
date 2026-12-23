@@ -34,6 +34,10 @@ if (isMainThread) {
     assert.ok(sunday.perfect < 0.1, `Sunday ${JSON.stringify(sunday)}`)
   })
 } else for (const { week, day } of workerData) {
-  const r = solve(Round, job(week, day)), missed = r?.job.customers.filter(h => !r.served[h])
+  const left = r => r?.job.customers.filter(h => !r.served[h])
+  let r = solve(Round, job(week, day))
+  // It looks again with more ways to steer before saying that a day is impossible.
+  if (!r || left(r).length) r = solve(Round, job(week, day), [-1, -0.5, 0, 0.5, 1].flatMap(steer => [-1, 0, 1].map(push => [steer, push])))
+  const missed = left(r)
   if (!r || missed.length || r.crashes.length) parentPort.postMessage({ week, day, missed: missed ?? 'no way through' })
 }

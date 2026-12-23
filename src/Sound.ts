@@ -20,8 +20,9 @@ export class Sound {
   constructor(muted = false, ctx: BaseAudioContext = new AudioContext()) {
     this.ctx = ctx
     this.master = ctx.createGain(); this.master.gain.value = muted ? 0 : LOUD
-    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 7
-    this.master.connect(limit).connect(ctx.destination)
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 12; limit.attack.value = 0.001; limit.release.value = 0.12
+    const room = ctx.createGain(); room.gain.value = 0.54 // so that a crash, a window and a dog at once don't distort
+    this.master.connect(limit).connect(room).connect(ctx.destination)
     this.shots = ctx.createGain(); this.shots.gain.value = 1.9; this.shots.connect(this.master)
     this.pink = this.noise()
     // The wind.
@@ -76,7 +77,7 @@ export class Sound {
     for (let i = 0; i < notes; i++) this.hit(base * (1 + Math.random() * 0.25), 0.07 + Math.random() * 0.06, loud, 'sine', base * (0.85 + Math.random() * 0.5), i * 0.12)
   }
 
-  throw() { this.swish(500, 1700, 0.2, 0.5, 1.1); for (let i = 0; i < 4; i++) this.swish(1500, 900, 0.05, 0.16, 2, 0.1 + i * 0.085) }
+  throw() { this.swish(500, 1700, 0.2, 1.1, 1.1); for (let i = 0; i < 4; i++) this.swish(1500, 900, 0.05, 0.45, 2, 0.1 + i * 0.085) }
   empty() { this.hit(210, 0.09, 0.16, 'triangle', 150); this.hit(170, 0.12, 0.16, 'triangle', 120, 0.1) }
   /** A rolled-up paper on a doorstep. The one that gets heard the most. */
   thud() {
@@ -91,12 +92,12 @@ export class Sound {
     this.hit(1046.5, 0.3, 0.09, 'triangle', 1046.5, 0.3); this.hit(1568, 0.42, 0.09, 'triangle', 1568, 0.38)
   }
   glass() {
-    this.swish(5200, 2600, 0.12, 1.3, 0.6, 0, 'highpass'); this.hit(2100, 0.05, 0.3, 'square', 900)
-    for (let i = 0; i < 16; i++) { const f = 2400 + Math.random() * 4600; this.hit(f, 0.06 + Math.random() * 0.2, 0.09 * (1 - i / 22), 'triangle', f * 0.97, 0.02 + Math.random() * 0.55) }
+    this.swish(5200, 2600, 0.2, 1.9, 0.6, 0, 'highpass'); this.hit(2100, 0.05, 0.4, 'square', 900)
+    for (let i = 0; i < 16; i++) { const f = 2400 + Math.random() * 4600; this.hit(f, 0.06 + Math.random() * 0.2, 0.17 * (1 - i / 22), 'triangle', f * 0.97, 0.02 + Math.random() * 0.55) }
   }
-  rustle() { for (let i = 0; i < 5; i++) this.swish(3200 + Math.random() * 1500, 1700, 0.08, 0.35, 0.9, i * 0.045 + Math.random() * 0.02) }
+  rustle() { for (let i = 0; i < 5; i++) this.swish(3200 + Math.random() * 1500, 1700, 0.08, 0.9, 0.9, i * 0.045 + Math.random() * 0.02) }
   /** On the grass, the road or somebody's drive. */
-  flop() { this.hit(110, 0.1, 0.4, 'sine', 60); this.swish(900, 350, 0.09, 0.55, 0.8) }
+  flop() { this.hit(110, 0.12, 0.45, 'sine', 60); this.swish(900, 350, 0.11, 0.7, 0.8) }
   bundle() { this.swish(900, 2600, 0.13, 0.6, 0.9); for (const [f, t] of [[523, 0], [659, 0.07], [784, 0.14]] as const) this.hit(f, 0.14, 0.12, 'triangle', f, t) }
   bark() { for (const t of [0, 0.24, 0.8, 1.02]) { this.hit(430, 0.11, 0.34, 'sawtooth', 210, t); this.swish(1300, 600, 0.1, 0.5, 1.6, t) } }
   chew() { for (let i = 0; i < 7; i++) this.swish(1900, 900, 0.06, 0.55, 1.4, i * 0.12); this.hit(300, 0.2, 0.1, 'triangle', 420, 0.9) }
@@ -113,7 +114,7 @@ export class Sound {
     else if (kind === 'hole') this.hit(820, 0.7, 0.2, 'sine', 130)
   }
   /** The paper lands on the mat, opened out. */
-  page() { this.swish(500, 2600, 0.34, 0.8, 0.8); this.hit(112, 0.17, 0.6, 'sine', 50, 0.56); this.swish(800, 260, 0.1, 0.9, 0.7, 0.56) }
+  page() { this.swish(500, 2600, 0.34, 0.8, 0.8); this.hit(112, 0.17, 0.45, 'sine', 50, 0.56); this.swish(800, 260, 0.1, 0.9, 0.7, 0.56) }
   /** And away it goes. */
   go() { this.swish(2400, 500, 0.3, 0.7, 0.8); for (const t of [0.24, 0.36]) this.hit(2217, 0.5, 0.11, 'sine', 2210, t); this.hit(3322, 0.4, 0.04, 'sine', 3310, 0.24) }
   best() { [523, 659, 784, 1046.5].forEach((f, i) => { this.hit(f, 0.4, 0.13, 'triangle', f, 0.7 + i * 0.1) }) }

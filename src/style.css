@@ -154,6 +154,7 @@ dd { font-weight: 700; }
 #app:not([data-state='riding']) #thumbs { pointer-events: none; }
 .stick, .toss { display: none; position: absolute; border: var(--line) solid var(--ink); border-radius: 50%; background: rgb(244 244 244 / 0.72); translate: -50% 50%; pointer-events: none; }
 .touch .stick, .touch .toss { display: grid; place-items: center; }
+#app[data-state='paused'] :is(.stick, .toss) { display: none; }
 .stick { left: calc(78px + var(--left)); bottom: calc(76px + var(--bottom)); width: 104px; height: 104px; }
 .stick.held { bottom: auto; translate: -50% -50%; }
 .stick b { width: 42px; height: 42px; border-radius: 50%; background: var(--ink); }

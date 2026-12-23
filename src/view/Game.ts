@@ -251,7 +251,7 @@ export class Game {
   }
   private tick(dt: number) {
     const { stage, ui, state, round } = this
-    if (state === 'paused') { stage.render(); return }
+    if (state === 'paused') dt = 0 // still drawn, because the device might be turned
     this.time += dt; this.thrown += dt; this.fallen += dt
     if (this.toastEnds && this.time > this.toastEnds) { this.toastEnds = 0; ui.toast.removeAttribute('data-show') }
     if (state === 'riding') this.play(dt)

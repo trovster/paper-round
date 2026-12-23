@@ -49,7 +49,7 @@ export const MOVES: ReadonlySet<Kind> = new Set(['dog', 'car', 'ball', 'child'])
 export const PLANK = { x: 2.2, half: 0.5 }
 
 /** The days that each one of a kind first turns up in week one. Later weeks have more of each from Monday, up to MOST. */
-const TURNS_UP = { hole: [THURSDAY, SUNDAY], car: [WEDNESDAY, WEDNESDAY, SATURDAY], dog: [TUESDAY, FRIDAY], ball: [SATURDAY, SATURDAY, SUNDAY] }
+const TURNS_UP = { hole: [THURSDAY, THURSDAY], car: [WEDNESDAY, WEDNESDAY, SATURDAY], dog: [TUESDAY, FRIDAY], ball: [SATURDAY, SATURDAY, SUNDAY] }
 const MOST = { hole: 3, car: 4, dog: 3, ball: 4 }
 /** Metres between one surprise and the next. */
 const GAP = 9
@@ -65,9 +65,10 @@ export function layout(week: number): Thing[] {
     let missing = 0
     for (const kind of ['hole', 'car', 'ball', 'dog'] as const) {
       const own = TURNS_UP[kind], days = [...Array<number>(Math.min(week - 1, MOST[kind] - own.length)).fill(MONDAY), ...own]
-      for (const day of days) {
+      for (const [n, day] of days.entries()) {
+        const early = n === days.length - own.length // the day's new thing is soon met
         const at = (h: House) => kind === 'car' ? h.drive : kind === 'dog' ? h.door + (h.side > 0 ? 4 : 2.4) : h.window // a dog is always past the door, or it would eat the post
-        const h = order.find(o => at(o) > 14 && busy.every(b => Math.abs(b - at(o)) >= GAP))
+        const h = order.find(o => at(o) > 14 && (!early || at(o) < 110) && busy.every(b => Math.abs(b - at(o)) >= GAP))
         if (!h) { missing++; continue }
         const s = at(h); busy.push(s)
         if (kind === 'hole') {

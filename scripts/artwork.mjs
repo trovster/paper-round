@@ -68,17 +68,17 @@ try {
   await shot('brand/logo.png')
   magick('brand/logo.png', '-define', 'webp:lossless=true', 'public/assets/ui/logo.webp')
 
-  // 3. The social card: the same moment of the same Thursday every time. A bot rides it, and the paper has just left his hand.
-  const way = ride(solve(Round, { ...hired(), day: 3 })).slice(0, 317)
+  // 3. The social card: the same moment of the same Thursday every time. A bot rides it: the paper has just left his hand, and a hole is coming up.
+  const way = ride(solve(Round, { ...hired(), day: 3 })).slice(0, 642)
   await open(URL_ + '?day=thursday', 1200, 630, 2)
   await until(`!!window.game && !!document.querySelector('#splash.done') && document.fonts.status === 'loaded'`, `The game did not load from ${URL_} (it must be the dev server)`)
   await run(`(async () => {
     cancelAnimationFrame(game.frame)
     document.querySelectorAll('#hud, .top, #page, #splash').forEach(e => { e.style.display = 'none' })
-    game.input = { steer: 0, push: 0, clear() {} }; game.begin(game.round.job); game.stage.scale *= 1.32
+    game.input = { steer: 0, push: 0, clear() {} }; game.begin(game.round.job); game.stage.scale *= 1.25
     for (const [steer, push, toss] of ${JSON.stringify(way)}) { Object.assign(game.input, { steer, push }); game.toss = toss; game.tick(1 / 60) }
     const logo = new Image(); logo.src = document.querySelector('link[rel=icon]').href.replace('favicon-32.png', 'logo.webp?' + Date.now())
-    logo.style.cssText = 'position:absolute;right:58px;bottom:58px;width:470px;height:auto;padding:22px 34px 30px;background:#f4f4f4;border:4px solid #111;box-shadow:12px 12px 0 #111'
+    logo.style.cssText = 'position:absolute;right:60px;top:44px;width:440px;height:auto;padding:22px 34px 30px;background:#f4f4f4;border:4px solid #111;box-shadow:12px 12px 0 #111'
     document.getElementById('app').append(logo)
     await logo.decode()
   })()`)

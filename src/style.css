@@ -80,7 +80,7 @@ figcaption { padding-top: 3px; font-size: var(--tiny); font-style: italic; line-
 #ads[data-size='3'] div:last-child { grid-column: 1 / -1; padding-right: 0; border-right: 0; }
 dt, dd { white-space: nowrap; }
 dd { font-weight: 700; }
-#go { grid-area: go; }
+#go { grid-area: go; position: sticky; bottom: 0; } /* always in sight, even if the page has to scroll */
 
 /* Wide: the picture on the left, and everything else beside it. */
 @media (min-aspect-ratio: 1) {
@@ -97,23 +97,54 @@ dd { font-weight: 700; }
   #story { align-self: end; }
   #go { align-self: end; }
 }
-/* A phone on its side. */
-@media (max-height: 480px) {
-  .sheet { --gap: 6px; padding: 6px 14px 10px; }
-  #mast { display: inline-block; }
-  .title #mast img { height: 78px; }
+/* A phone on its side: too short for a masthead right across. */
+@media (max-height: 480px) and (min-aspect-ratio: 1) {
+  .sheet {
+    --gap: 6px; --tiny: 12px; padding: 7px 14px 9px;
+    grid-template: 'head mast' auto 'head story' auto 'pic next' auto 'pic ads' auto 'pic go' minmax(min-content, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .title .sheet { grid-template-areas: 'mast head' 'mast story' 'pic next' 'pic ads' 'pic go'; }
+  #mast { font-size: clamp(30px, 5.2cqw, 44px); }
+  .title #mast img { height: clamp(104px, 34cqh, 140px); }
   .title .date { display: none; }
-  .sheet { --tiny: 12px; }
-  #story { font-size: 14px; line-height: 1.22; }
-  #next { padding: 4px 10px 5px; }
+  .date { margin-top: 2px; padding-top: 1px; }
+  .wide { display: none; }
+  #headline { align-self: start; font-size: clamp(32px, 5.6cqw, 48px); }
+  #headline.long { font-size: clamp(28px, 4.6cqw, 40px); }
+  .title #headline { font-size: clamp(26px, 4.4cqw, 38px); }
+  #story { align-self: start; font-size: 13.5px; line-height: 1.2; }
+  #next { padding: 3px 10px 4px; }
   .tag { margin-left: -10px; }
-  #warning { font-size: 19px; }
-  #advice { font-size: 13.5px; line-height: 1.18; }
-  #ads div { padding: 1px 0 0; font-size: 13.5px; }
+  #warning { font-size: 18px; }
+  #advice { font-size: 13px; line-height: 1.15; }
+  #ads div { padding: 0; font-size: 13px; }
   .big { min-height: 44px; padding-block: 6px 4px; font-size: 21px; }
 }
+@media (max-height: 345px) and (min-aspect-ratio: 1) {
+  .sheet { --gap: 5px; padding-block: 4px 6px; }
+  .tag { display: none; } /* the button says the day too */
+  #ads div { font-size: 12px; }
+  #ads div:nth-child(odd) { padding-right: 7px; }
+  #ads div:nth-child(even) { padding-left: 7px; }
+  .big { min-height: 40px; }
+}
 /* A small phone. */
-@media (max-width: 380px) and (min-height: 481px) { .sheet { --gap: 6px; } #story, #advice { font-size: 14px; line-height: 1.22; } .title #mast img { height: 70px; } }
+@media (max-aspect-ratio: 1) and (max-height: 700px) {
+  .sheet { --gap: 6px; padding-block: 8px 12px; }
+  #headline { font-size: clamp(30px, 9cqw, 44px); }
+  #headline.long { font-size: clamp(26px, 7.6cqw, 38px); }
+  #story, #advice { font-size: 14px; line-height: 1.2; }
+  .title #mast img { height: 70px; }
+  #next { padding-block: 4px 5px; }
+  #ads div { padding: 1px 0 0; }
+}
+@media (max-aspect-ratio: 1) and (max-height: 580px) {
+  .sheet { --gap: 5px; --tiny: 12px; grid-template-rows: auto auto minmax(70px, 1fr) auto auto auto auto; }
+  #story, #advice { font-size: 13.5px; line-height: 1.15; }
+  #headline { font-size: 28px; } #headline.long { font-size: 24px; }
+  .title #mast img { height: 60px; }
+  .big { min-height: 44px; font-size: 21px; }
+}
 
 /* Riding */
 #hud { position: absolute; inset: 0; pointer-events: none; }

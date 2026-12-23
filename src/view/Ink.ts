@@ -144,10 +144,25 @@ const solid = material(false, 0), shade = material(true, 0, SLANT), below = mate
 export { solid as inkMaterial }
 
 /** A thing and its flat black shadow. */
-export function print(g: BufferGeometry, shadow: boolean | 'below' = true) {
+export function print(g: BufferGeometry, shadow: boolean | 'below' = true, cast = g) {
   const m = new Mesh(g, solid)
-  if (shadow) m.add(new Mesh(g, shadow === 'below' ? below : shade))
+  if (shadow) m.add(new Mesh(cast, shadow === 'below' ? below : shade))
   return m
+}
+const CAMERA = new Vector3(1, 1, 1), LIGHT = new Vector3(-SLANT.x, 1, -SLANT.y)
+/** The camera never turns, so half of anything that doesn't turn either can never be seen, and half of it adds nothing to its shadow. */
+export function still(g: BufferGeometry): { seen: BufferGeometry; cast: BufferGeometry } {
+  const p = g.attributes.position!, a = new Vector3(), b = new Vector3(), c = new Vector3(), n = new Vector3()
+  const facing = (way: Vector3, above: number) => {
+    const keep: number[] = [], out = new BufferGeometry()
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2)
+      if (Math.max(a.y, b.y, c.y) > above && n.crossVectors(b.clone().sub(a), c.clone().sub(a)).dot(way) > 1e-9) keep.push(i, i + 1, i + 2)
+    }
+    for (const [name, values] of Object.entries(g.attributes)) out.setAttribute(name, values)
+    return out.setIndex(keep)
+  }
+  return { seen: facing(CAMERA, -Infinity), cast: facing(LIGHT, 0.022) }
 }
 
 /** Something that bends. All of its bones are moved in one draw call. */

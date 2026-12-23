@@ -1,9 +1,8 @@
 import { Group, Mesh } from 'three'
-import type { BufferGeometry } from 'three'
 import { hash, mulberry32 } from '../sim/Noise.ts'
 import { BAY, HEDGE, HOUSES, PAIR, PAVEMENT, STEP, WALL } from '../sim/Street.ts'
 import type { House } from '../sim/Street.ts'
-import { BLACK, Batch, WHITE, print } from './Ink.ts'
+import { BLACK, Batch, WHITE, print, still } from './Ink.ts'
 import type { Ink } from './Ink.ts'
 
 // The street runs along -z, so somewhere `s` metres up it is at z = -s.
@@ -161,11 +160,11 @@ function hole(h: House, black: boolean) {
 /** The street, and who lives in it. */
 export class Houses {
   readonly root = new Group()
-  private homes: { mesh: Mesh; white: BufferGeometry; black: BufferGeometry; hole: Mesh }[]
+  private homes: { mesh: Mesh; white: ReturnType<typeof still>; black: ReturnType<typeof still>; hole: Mesh }[]
   constructor() {
-    for (let p = -2; p < 13; p++) this.root.add(print(ground(p)))
+    for (let p = -2; p < 13; p++) { const g = still(ground(p)); this.root.add(print(g.seen, true, g.cast)) }
     this.homes = HOUSES.map((h, i) => {
-      const white = house(h, i, false), black = house(h, i, true), mesh = print(white), broken = print(hole(h, false), false)
+      const white = still(house(h, i, false)), black = still(house(h, i, true)), mesh = print(white.seen, true, white.cast), broken = print(hole(h, false), false)
       broken.visible = false; this.root.add(mesh, broken)
       return { mesh, white, black, hole: broken }
     })
@@ -174,7 +173,7 @@ export class Houses {
   set(customers: readonly number[]) {
     this.homes.forEach((home, i) => {
       const g = customers.includes(i) ? home.white : home.black
-      home.mesh.geometry = g; (home.mesh.children[0] as Mesh).geometry = g; home.hole.visible = false
+      home.mesh.geometry = g.seen; (home.mesh.children[0] as Mesh).geometry = g.cast; home.hole.visible = false
       home.hole.geometry.dispose(); home.hole.geometry = hole(HOUSES[i]!, !customers.includes(i))
     })
   }

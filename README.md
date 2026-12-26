@@ -4,6 +4,10 @@
 
 > **Someone has to deliver it.**
 
+[![Play Paper Round](play-the-game.svg)](https://paper-round.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/paper-round/)
+
 An isometric arcade game in black and white, built with three.js. Ride up one street, seven mornings a week, throwing newspapers at doorsteps and trying not to hit anything.
 
 **The front page is about you.** After each round comes tomorrow's *Daily Thud*. The headline is the worst thing you did today, with a photograph, and the story beside it warns you about tomorrow.
